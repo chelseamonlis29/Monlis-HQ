@@ -271,6 +271,59 @@ footer{font-size:11px;color:var(--muted);margin:35px 0 10px}
   <h2 class="section-title">Topic tracker</h2>
   <div class="card" id="topicList">
     <p>Sign in to view your topics.</p>
+    
+<!-- ASSESSMENT TRACKER -->
+<div class="card">
+  <h3>Assessment Tracker</h3>
+  <form id="assessmentForm">
+    <label>Subject</label>
+    <select id="assessmentSubject" required>
+      <option value="">Choose subject</option>
+      <option>English Literature</option>
+      <option>Sociology</option>
+      <option>Criminology</option>
+    </select>
+
+    <label>Assessment name</label>
+    <input id="assessmentName" type="text" placeholder="e.g. Crime and Deviance mock" required>
+
+    <label>Assessment date</label>
+    <input id="assessmentDate" type="date">
+
+    <label>Result / grade</label>
+    <input id="assessmentResult" type="text" placeholder="e.g. 24/30 or A">
+
+    <label>Feedback / notes</label>
+    <textarea id="assessmentNotes" placeholder="What went well? What needs improving?"></textarea>
+
+    <button class="action" type="submit">Save assessment</button>
+  </form>
+  <div id="assessmentList"></div>
+</div>
+
+<!-- DEADLINE TRACKER -->
+<div class="card">
+  <h3>Assignment & Deadline Tracker</h3>
+  <form id="deadlineForm">
+    <label>Assignment title</label>
+    <input id="deadlineTitle" type="text" placeholder="e.g. Criminology Unit 4 coursework" required>
+
+    <label>Subject</label>
+    <select id="deadlineSubject">
+      <option value="">Choose subject</option>
+      <option>English Literature</option>
+      <option>Sociology</option>
+      <option>Criminology</option>
+    </select>
+
+    <label>Due date</label>
+    <input id="deadlineDate" type="date">
+
+    <button class="action" type="submit">Add deadline</button>
+  </form>
+  <div id="deadlineList"></div>
+</div>
+
   </div>
 </section>
 
@@ -637,6 +690,7 @@ async function loadStudySessions() {
         showAcademicError(error.message);
       } else {
         await loadStudySessions();
+      loadAcademicAssessmentsAndDeadlines(); 
       }
     });
 
@@ -779,6 +833,145 @@ sb.auth.onAuthStateChange((_event, session) => {
 // SET DEFAULT STUDY DATE
 document.getElementById("studyDate").value =
   new Date().toLocaleDateString("en-CA");
+  
+// ================================
+// ACADEMIC ASSESSMENTS
+// ================================
+
+async function loadAssessments() {
+  if (!currentUser) return;
+
+  const { data, error } = await sb
+    .from('academic_assessments')
+    .select('*')
+    .order('assessment_date', { ascending: false });
+
+  if (error) {
+    showAcademicError(error.message);
+    return;
+  }
+
+  document.getElementById('assessmentList').innerHTML =
+    (data || []).map(item => `
+      <div class="task">
+        <strong>${item.assessment_name}</strong>
+        <p>${item.subject} · ${item.assessment_date || 'No date set'}</p>
+        <p>Result: ${item.result || 'Not recorded'}</p>
+        <p>${item.notes || ''}</p>
+        <button class="action" onclick="deleteAssessment('${item.id}')">Delete</button>
+      </div>
+    `).join('');
+}
+
+document.getElementById('assessmentForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const { error } = await sb.from('academic_assessments').insert({
+    user_id: currentUser.id,
+    subject: document.getElementById('assessmentSubject').value,
+    assessment_name: document.getElementById('assessmentName').value,
+    assessment_date: document.getElementById('assessmentDate').value || null,
+    result: document.getElementById('assessmentResult').value,
+    notes: document.getElementById('assessmentNotes').value
+  });
+
+  if (error) {
+    showAcademicError(error.message);
+    return;
+  }
+
+  this.reset();
+  await loadAssessments();
+});
+
+async function deleteAssessment(id) {
+  const { error } = await sb.from('academic_assessments')
+    .delete().eq('id', id).eq('user_id', currentUser.id);
+
+  if (error) return showAcademicError(error.message);
+  await loadAssessments();
+}
+
+
+// ================================
+// ACADEMIC DEADLINES
+// ================================
+
+async function loadDeadlines() {
+  if (!currentUser) return;
+
+  const { data, error } = await sb
+    .from('academic_deadlines')
+    .select('*')
+    .order('due_date', { ascending: true });
+
+  if (error) {
+    showAcademicError(error.message);
+    return;
+  }
+
+  document.getElementById('deadlineList').innerHTML =
+    (data || []).map(item => `
+      <div class="task">
+        <strong>${item.title}</strong>
+        <p>${item.subject || 'No subject'} · ${item.due_date || 'No date set'}</p>
+        <label>
+          <input type="checkbox" ${item.completed ? 'checked' : ''}
+            onchange="toggleDeadline('${item.id}', this.checked)">
+          Completed
+        </label>
+        <button class="action" onclick="deleteDeadline('${item.id}')">Delete</button>
+      </div>
+    `).join('');
+}
+
+document.getElementById('deadlineForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const { error } = await sb.from('academic_deadlines').insert({
+    user_id: currentUser.id,
+    title: document.getElementById('deadlineTitle').value,
+    subject: document.getElementById('deadlineSubject').value || null,
+    due_date: document.getElementById('deadlineDate').value || null
+  });
+
+  if (error) {
+    showAcademicError(error.message);
+    return;
+  }
+
+  this.reset();
+  await loadDeadlines();
+});
+
+async function toggleDeadline(id, completed) {
+  const { error } = await sb.from('academic_deadlines')
+    .update({ completed })
+    .eq('id', id)
+    .eq('user_id', currentUser.id);
+
+  if (error) return showAcademicError(error.message);
+  await loadDeadlines();
+}
+
+async function deleteDeadline(id) {
+  const { error } = await sb.from('academic_deadlines')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', currentUser.id);
+
+  if (error) return showAcademicError(error.message);
+  await loadDeadlines();
+}
+
+
+// LOAD BOTH TRACKERS
+async function loadAcademicAssessmentsAndDeadlines() {
+  await loadAssessments();
+  await loadDeadlines();
+}
 </script>
 
 </body>
