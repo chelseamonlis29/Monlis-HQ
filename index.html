@@ -541,6 +541,244 @@ sb.auth.getSession().then(({ data, error }) => {
 sb.auth.onAuthStateChange((_event, session) => {
   updateDashboard(session);
 });
+// ================================
+// MONLIS HQ - ACADEMICS TRACKER
+// ================================
+
+const studyForm = document.getElementById("studyForm");
+const topicForm = document.getElementById("topicForm");
+
+function showAcademicError(message) {
+  authStatus.textContent = message;
+}
+
+async function loadAcademics() {
+  if (!currentUser) return;
+
+  await Promise.all([
+    loadStudySessions(),
+    loadAcademicTopics()
+  ]);
+}
+
+// WEEKLY STUDY HOURS
+async function loadStudySessions() {
+  const { data, error } = await sb
+    .from("study_sessions")
+    .select("*")
+    .order("session_date", { ascending: false });
+
+  if (error) {
+    showAcademicError("Could not load study sessions: " + error.message);
+    return;
+  }
+
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+
+  const mondayString = [
+    monday.getFullYear(),
+    String(monday.getMonth() + 1).padStart(2, "0"),
+    String(monday.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const weeklyMinutes = data
+    .filter(session => session.session_date >= mondayString)
+    .reduce((total, session) => total + session.minutes, 0);
+
+  const hours = weeklyMinutes / 60;
+  const remaining = Math.max(0, 35 - hours);
+  const percentage = Math.min(100, (hours / 35) * 100);
+
+  document.getElementById("studyHours").textContent =
+    hours.toFixed(1);
+
+  document.getElementById("studyProgress").style.width =
+    percentage + "%";
+
+  document.getElementById("studyRemaining").textContent =
+    remaining === 0
+      ? "Weekly study target achieved!"
+      : remaining.toFixed(1) + " hours remaining this week.";
+
+  const list = document.getElementById("studySessionList");
+  list.replaceChildren();
+
+  if (!data.length) {
+    list.textContent = "No study sessions logged yet.";
+    return;
+  }
+
+  data.forEach(session => {
+    const item = document.createElement("div");
+    item.className = "task";
+
+    const details = document.createElement("span");
+    details.textContent =
+      `${session.session_date} · ${session.subject} · ` +
+      `${session.minutes} minutes` +
+      (session.activity ? ` · ${session.activity}` : "");
+
+    const remove = document.createElement("button");
+    remove.className = "action";
+    remove.textContent = "Delete";
+
+    remove.addEventListener("click", async () => {
+      if (!confirm("Delete this study session?")) return;
+
+      const { error } = await sb
+        .from("study_sessions")
+        .delete()
+        .eq("id", session.id);
+
+      if (error) {
+        showAcademicError(error.message);
+      } else {
+        await loadStudySessions();
+      }
+    });
+
+    item.append(details, remove);
+    list.append(item);
+  });
+}
+
+// TOPIC TRACKER
+async function loadAcademicTopics() {
+  const { data, error } = await sb
+    .from("academic_topics")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    showAcademicError("Could not load topics: " + error.message);
+    return;
+  }
+
+  const subjects = {
+    "English Literature": "englishTopics",
+    "Sociology": "sociologyTopics",
+    "Criminology": "criminologyTopics"
+  };
+
+  Object.entries(subjects).forEach(([subject, elementId]) => {
+    const count = data.filter(topic => topic.subject === subject).length;
+    document.getElementById(elementId).textContent =
+      `${count} topics tracked`;
+  });
+
+  const list = document.getElementById("topicList");
+  list.replaceChildren();
+
+  if (!data.length) {
+    list.textContent = "No topics added yet.";
+    return;
+  }
+
+  data.forEach(topic => {
+    const item = document.createElement("div");
+    item.className = "task";
+
+    const details = document.createElement("span");
+    details.textContent =
+      `${topic.subject} · ${topic.topic} · ${topic.status.replace("_", " ")}` +
+      (topic.notes ? ` · ${topic.notes}` : "");
+
+    const remove = document.createElement("button");
+    remove.className = "action";
+    remove.textContent = "Delete";
+
+    remove.addEventListener("click", async () => {
+      if (!confirm("Delete this topic?")) return;
+
+      const { error } = await sb
+        .from("academic_topics")
+        .delete()
+        .eq("id", topic.id);
+
+      if (error) {
+        showAcademicError(error.message);
+      } else {
+        await loadAcademicTopics();
+      }
+    });
+
+    item.append(details, remove);
+    list.append(item);
+  });
+}
+
+// SAVE A STUDY SESSION
+studyForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    showAcademicError("Please sign in first.");
+    return;
+  }
+
+  const { error } = await sb.from("study_sessions").insert({
+    user_id: currentUser.id,
+    subject: document.getElementById("studySubject").value,
+    session_date: document.getElementById("studyDate").value,
+    minutes: Number(document.getElementById("studyMinutes").value),
+    activity: document.getElementById("studyActivity").value.trim()
+  });
+
+  if (error) {
+    showAcademicError("Could not save session: " + error.message);
+    return;
+  }
+
+  studyForm.reset();
+  document.getElementById("studyDate").value =
+    new Date().toLocaleDateString("en-CA");
+
+  showAcademicError("Study session saved successfully.");
+  await loadStudySessions();
+});
+
+// SAVE A TOPIC
+topicForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    showAcademicError("Please sign in first.");
+    return;
+  }
+
+  const { error } = await sb.from("academic_topics").insert({
+    user_id: currentUser.id,
+    subject: document.getElementById("topicSubject").value,
+    topic: document.getElementById("topicName").value.trim(),
+    status: document.getElementById("topicStatus").value,
+    notes: document.getElementById("topicNotes").value.trim()
+  });
+
+  if (error) {
+    showAcademicError("Could not save topic: " + error.message);
+    return;
+  }
+
+  topicForm.reset();
+
+  showAcademicError("Topic saved successfully.");
+  await loadAcademicTopics();
+});
+
+// LOAD ACADEMICS WHEN SIGNED IN
+sb.auth.onAuthStateChange((_event, session) => {
+  if (session) {
+    currentUser = session.user;
+    loadAcademics();
+  }
+});
+
+// SET DEFAULT STUDY DATE
+document.getElementById("studyDate").value =
+  new Date().toLocaleDateString("en-CA");
 </script>
 
 </body>
