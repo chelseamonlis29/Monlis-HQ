@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MONLIS HQ</title>
+<style>
+:root {
+  --forest:#153D2B;
+  --emerald:#28563B;
+  --moss:#71866A;
+  --sage:#D9E1D0;
+  --cream:#F3EFE5;
+  --pink:#E6A6AD;
+  --white:#FFFEFA;
+  --ink:#26352B;
+  --muted:#7D867B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);
+  font-family:Arial, sans-serif}
+.app{display:flex;min-height:100vh}
+.sidebar{width:235px;background:var(--forest);color:white;
+  padding:30px 20px;flex-shrink:0}
+.logo{font-family:Georgia,serif;font-size:27px;letter-spacing:2px}
+.logo small{display:block;font:10px Arial;letter-spacing:5px;
+  margin-top:7px;color:#D9E1D0}
+.nav{margin-top:55px}
+.nav button{display:block;width:100%;border:0;background:none;
+  color:#D9E1D0;text-align:left;padding:14px 13px;
+  margin:5px 0;border-radius:9px;font-size:14px;cursor:pointer}
+.nav button.active,.nav button:hover{background:#28563B;color:white}
+.sidebar-note{margin-top:65px;font:italic 13px Georgia;
+  line-height:1.7;color:#D9E1D0}
+main{flex:1;padding:35px 5%;max-width:1500px;margin:auto;width:100%}
+.topline{display:flex;justify-content:space-between;align-items:center;
+  gap:15px;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:2px;color:var(--moss);
+  text-transform:uppercase}
+.date{font-size:13px;color:var(--muted)}
+h1{font:38px Georgia,serif;font-weight:normal;margin:17px 0 5px}
+.subtitle{color:var(--muted);font-size:14px}
+.quote{background:var(--forest);color:white;border-radius:14px;
+  padding:23px 26px;margin:28px 0}
+.quote small{color:#D9E1D0;letter-spacing:2px;font-size:10px}
+.quote p{font:italic 20px Georgia;line-height:1.5;margin:12px 0 0}
+.section-title{font:23px Georgia,serif;margin:28px 0 15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px}
+.card{background:var(--white);padding:21px;border-radius:13px;
+  border:1px solid #E7E4D9;min-width:0}
+.card h3{font:19px Georgia,serif;margin:0 0 8px}
+.card p{font-size:13px;color:var(--muted);line-height:1.6}
+.tag{font-size:10px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--moss)}
+.progress{height:7px;background:var(--sage);border-radius:9px;
+  margin:14px 0 7px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--emerald);
+  width:0%}
+.task{display:flex;align-items:center;gap:10px;margin:13px 0;
+  font-size:13px}
+.task input{accent-color:var(--emerald);width:16px;height:16px}
+.add-task{display:flex;gap:8px;margin-top:16px}
+.add-task input{min-width:0;flex:1;padding:10px;border:1px solid #DDD;
+  border-radius:7px;background:white}
+button.action{background:var(--emerald);color:white;border:0;
+  border-radius:7px;padding:10px 14px;cursor:pointer}
+.soft{background:var(--sage)}
+.small-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.small-card{padding:17px;background:var(--sage);border-radius:11px}
+.small-card strong{display:block;font:22px Georgia,serif;margin-bottom:6px}
+.small-card span{font-size:11px;color:#52634F}
+.panel{display:none}
+.panel.active{display:block}
+footer{font-size:11px;color:var(--muted);margin:35px 0 10px}
+@media(max-width:760px){
+ .app{display:block}
+ .sidebar{width:100%;padding:17px 18px}
+ .logo{font-size:22px}
+ .nav{display:flex;overflow-x:auto;margin-top:18px;gap:5px}
+ .nav button{white-space:nowrap;width:auto;margin:0;padding:10px}
+ .sidebar-note{display:none}
+ main{padding:25px 18px}
+ h1{font-size:31px}
+ .grid{grid-template-columns:1fr}
+ .small-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">MONLIS<small>HEADQUARTERS</small></div>
+  <nav class="nav">
+    <button class="active" data-page="home">⌂ &nbsp; Home</button>
+    <button data-page="education">▤ &nbsp; Academics</button>
+    <button data-page="fitness">✳ &nbsp; Fitness</button>
+    <button data-page="faith">✧ &nbsp; Faith</button>
+    <button data-page="content">◈ &nbsp; Content</button>
+    <button data-page="personal">❋ &nbsp; Personal</button>
+    <button data-page="lifestyle">⌁ &nbsp; Lifestyle</button>
+    <button data-page="weekly">▦ &nbsp; Weekly Reset</button>
+  </nav>
+  <div class="sidebar-note">“Discipline creates the freedom to build the life you want.”</div>
+</aside>
+
+<main>
+<section class="panel active" id="home">
+  <div class="topline">
+    <span class="eyebrow">Your personal command centre</span>
+    <span class="date" id="today"></span>
+  </div>
+  <h1>Welcome to your HQ.</h1>
+  <div class="subtitle">A little progress, every single day.</div>
+
+  <div class="quote">
+    <small>DAILY REMINDER</small>
+    <p id="quote">You don't need to have everything figured out. You need a plan and the discipline to follow it.</p>
+  </div>
+
+  <div class="topline">
+    <h2 class="section-title">Today's overview</h2>
+    <span class="tag">Your day, your pace</span>
+  </div>
+  <div class="small-grid">
+    <div class="small-card"><strong>35 hrs</strong><span>Weekly study goal</span></div>
+    <div class="small-card"><strong>3 days</strong><span>Weekly gym goal</span></div>
+    <div class="small-card"><strong>500</strong><span>YouTube subscriber target</span></div>
+  </div>
+
+  <h2 class="section-title">Your priorities</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">Daily planner</span>
+      <h3>Today's tasks</h3>
+      <p>Add your priorities below and tick them off as you go.</p>
+      <div id="tasks">
+        <div class="task"><input type="checkbox"><span>Plan today's priorities</span></div>
+        <div class="task"><input type="checkbox"><span>Complete a focused study session</span></div>
+        <div class="task"><input type="checkbox"><span>Make time for personal reading</span></div>
+      </div>
+      <div class="add-task">
+        <input id="newTask" placeholder="Add a task..." />
+        <button class="action" id="addTask">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <span class="tag">Academics</span>
+      <h3>Study progress</h3>
+      <p>Your weekly target is 35 hours across three subjects.</p>
+      <div class="progress"><span style="width:0%"></span></div>
+      <p>Study hours will appear here once tracking is connected.</p>
+      <button class="action" onclick="showPage('education')">Open academics</button>
+    </div>
+    <div class="card">
+      <span class="tag">Fitness & wellbeing</span>
+      <h3>Black Widow Project</h3>
+      <p>Build strength, stay consistent and keep track of your training.</p>
+      <button class="action" onclick="showPage('fitness')">Open fitness</button>
+    </div>
+    <div class="card">
+      <span class="tag">Faith</span>
+      <h3>Stay grounded</h3>
+      <p>Make space for Bible reading, TEEVO, sermons and reflection.</p>
+      <button class="action" onclick="showPage('faith')">Open faith</button>
+    </div>
+    <div class="card">
+      <span class="tag">Content creation</span>
+      <h3>Build your platform</h3>
+      <p>YouTube, TikTok, video ideas and your next upload.</p>
+      <button class="action" onclick="showPage('content')">Open content</button>
+    </div>
+    <div class="card">
+      <span class="tag">Personal growth</span>
+      <h3>Beyond the checklist</h3>
+      <p>Reading, journalling, experiences and the person you're becoming.</p>
+      <button class="action" onclick="showPage('personal')">Open personal</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="education">
+  <span class="eyebrow">Academics & education</span><h1>Academic progress.</h1>
+  <p class="subtitle">Three subjects. One clear direction.</p>
+  <div class="grid">
+    <div class="card"><h3>English Literature</h3><p>Eduqas A-level · Target A</p></div>
+    <div class="card"><h3>Sociology</h3><p>AQA A-level · Target A</p></div>
+    <div class="card"><h3>Criminology</h3><p>WJEC Level 3 · Target A</p></div>
+    <div class="card"><h3>Study tracker</h3><p>Weekly study goal: 35 hours.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="fitness">
+  <span class="eyebrow">Fitness & wellbeing</span><h1>Black Widow Project.</h1>
+  <div class="grid">
+    <div class="card"><h3>Training</h3><p>Track workouts, exercises, strength and consistency.</p></div>
+    <div class="card"><h3>Weekly goal</h3><p>Three gym sessions per week.</p></div>
+    <div class="card"><h3>Recovery</h3><p>Keep an eye on rest, energy and how you're feeling.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="faith">
+  <span class="eyebrow">Faith</span><h1>Rooted in faith.</h1>
+  <div class="grid">
+    <div class="card"><h3>Bible reading</h3><p>Personal reading and reflections.</p></div>
+    <div class="card"><h3>TEEVO</h3><p>Daily study and notes.</p></div>
+    <div class="card"><h3>Sermons & church</h3><p>Messages, services and activities.</p></div>
+    <div class="card"><h3>Evangelism</h3><p>Activities and personal goals.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="content">
+  <span class="eyebrow">Content creation</span><h1>Create. Edit. Publish.</h1>
+  <div class="grid">
+    <div class="card"><h3>YouTube</h3><p>Chelseamonlis20 · Current target: 500 subscribers.</p></div>
+    <div class="card"><h3>TikTok</h3><p>Track posts, views, likes, comments and saves.</p></div>
+    <div class="card"><h3>Video ideas</h3><p>Plan concepts, filming and editing.</p></div>
+    <div class="card"><h3>Upload planner</h3><p>Organise upcoming content and deadlines.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="personal">
+  <span class="eyebrow">Personal development</span><h1>Keep becoming.</h1>
+  <div class="grid">
+    <div class="card"><h3>Reading list</h3><p>Books, progress and reading notes.</p></div>
+    <div class="card"><h3>Journal</h3><p>Thoughts, reflections and lessons.</p></div>
+    <div class="card"><h3>Goals</h3><p>Personal milestones and experiences.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="lifestyle">
+  <span class="eyebrow">Lifestyle</span><h1>Life outside the plan.</h1>
+  <div class="grid">
+    <div class="card"><h3>Habits</h3><p>Water, sleep and everyday routines.</p></div>
+    <div class="card"><h3>Travel bucket list</h3><p>Places to explore and experiences to plan.</p></div>
+    <div class="card"><h3>Life admin</h3><p>Important dates, reminders and plans.</p></div>
+  </div>
+</section>
+
+<section class="panel" id="weekly">
+  <span class="eyebrow">Weekly reset</span><h1>Reset. Reflect. Refocus.</h1>
+  <div class="grid">
+    <div class="card"><h3>Look back</h3><p>What went well this week? What did you learn?</p></div>
+    <div class="card"><h3>Look ahead</h3><p>What are your three biggest priorities next week?</p></div>
+    <div class="card"><h3>Study & training</h3><p>Review your study hours and gym consistency.</p></div>
+    <div class="card"><h3>Personal check-in</h3><p>Make time for faith, rest and personal goals.</p></div>
+  </div>
+</section>
+
+<footer>MONLIS HQ · Your space to organise, grow and build.</footer>
+</main>
+</div>
+
+<script>
+document.getElementById("today").textContent =
+  new Date().toLocaleDateString("en-GB",
+  {weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+function showPage(page){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById(page).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>
+    b.classList.toggle("active",b.dataset.page===page));
+}
+document.querySelectorAll(".nav button").forEach(button=>{
+  button.addEventListener("click",()=>showPage(button.dataset.page));
+});
+document.getElementById("addTask").addEventListener("click",()=>{
+  const input=document.getElementById("newTask");
+  const value=input.value.trim();
+  if(!value)return;
+  const task=document.createElement("div");
+  task.className="task";
+  const checkbox=document.createElement("input");
+  checkbox.type="checkbox";
+  const label=document.createElement("span");
+  label.textContent=value;
+  task.append(checkbox,label);
+  document.getElementById("tasks").append(task);
+  input.value="";
+});
+document.getElementById("newTask").addEventListener("keydown",e=>{
+  if(e.key==="Enter")document.getElementById("addTask").click();
+});
+</script>
+</body>
+</html>
