@@ -251,38 +251,195 @@ footer{font-size:11px;color:var(--muted);margin:35px 0 10px}
 <footer>MONLIS HQ · Your space to organise, grow and build.</footer>
 </main>
 </div>
-
 <script>
-document.getElementById("today").textContent =
-  new Date().toLocaleDateString("en-GB",
-  {weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const SUPABASE_URL = https://ndjtonytvaoitdreffpg.supabase.co/rest/v1/.;
+const SUPABASE_PUBLISHABLE_KEY = sb_publishable_w3LIUIAD-PSnxXi5aOoIAQ_6ukHfpdF;
 
-function showPage(page){
-  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+const sb = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+document.getElementById("today").textContent =
+  new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+function showPage(page) {
+  document.querySelectorAll(".panel").forEach(p =>
+    p.classList.remove("active")
+  );
   document.getElementById(page).classList.add("active");
-  document.querySelectorAll(".nav button").forEach(b=>
-    b.classList.toggle("active",b.dataset.page===page));
+
+  document.querySelectorAll(".nav button").forEach(b =>
+    b.classList.toggle("active", b.dataset.page === page)
+  );
 }
-document.querySelectorAll(".nav button").forEach(button=>{
-  button.addEventListener("click",()=>showPage(button.dataset.page));
+
+document.querySelectorAll(".nav button").forEach(button => {
+  button.addEventListener("click", () =>
+    showPage(button.dataset.page)
+  );
 });
-document.getElementById("addTask").addEventListener("click",()=>{
-  const input=document.getElementById("newTask");
-  const value=input.value.trim();
-  if(!value)return;
-  const task=document.createElement("div");
-  task.className="task";
-  const checkbox=document.createElement("input");
-  checkbox.type="checkbox";
-  const label=document.createElement("span");
-  label.textContent=value;
-  task.append(checkbox,label);
-  document.getElementById("tasks").append(task);
-  input.value="";
+
+// Login panel
+const authPanel = document.createElement("section");
+authPanel.id = "authPanel";
+authPanel.style.cssText =
+  "background:#f3efe5;padding:20px;border-radius:16px;margin-bottom:20px;";
+
+authPanel.innerHTML = `
+  <h2 id="authHeading">Welcome to MONLIS HQ</h2>
+  <p id="authMessage">Sign in to access your personal dashboard.</p>
+  <form id="loginForm">
+    <input id="loginEmail" type="email" placeholder="Email address"
+      required style="padding:12px;margin:5px;width:220px;">
+    <input id="loginPassword" type="password" placeholder="Password"
+      required style="padding:12px;margin:5px;width:220px;">
+    <button type="submit">Sign in</button>
+  </form>
+  <button id="logoutButton" style="display:none;">Sign out</button>
+  <p id="authStatus" role="status"></p>
+`;
+
+document.querySelector("main").prepend(authPanel);
+
+const loginForm = document.getElementById("loginForm");
+const authStatus = document.getElementById("authStatus");
+const logoutButton = document.getElementById("logoutButton");
+
+let currentUser = null;
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  authStatus.textContent = "Signing in...";
+
+  const email = document.getElementById("loginEmail").value;
+  const password = document.getElementById("loginPassword").value;
+
+  const { error } = await sb.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  authStatus.textContent = error
+    ? error.message
+    : "Signed in successfully.";
 });
-document.getElementById("newTask").addEventListener("keydown",e=>{
-  if(e.key==="Enter")document.getElementById("addTask").click();
+
+logoutButton.addEventListener("click", async () => {
+  const { error } = await sb.auth.signOut();
+  if (error) authStatus.textContent = error.message;
+});
+
+async function updateDashboard(session) {
+  currentUser = session?.user ?? null;
+
+  loginForm.style.display = currentUser ? "none" : "block";
+  logoutButton.style.display = currentUser ? "inline-block" : "none";
+
+  document.getElementById("authHeading").textContent =
+    currentUser ? "MONLIS HQ is ready" : "Welcome to MONLIS HQ";
+
+  document.getElementById("authMessage").textContent =
+    currentUser ? "You're signed in." :
+    "Sign in to access your personal dashboard.";
+
+  if (currentUser) {
+    await loadTasks();
+  } else {
+    document.getElementById("tasks").replaceChildren();
+  }
+}
+
+async function loadTasks() {
+  const { data, error } = await sb
+    .from("tasks")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    authStatus.textContent = "Could not load tasks: " + error.message;
+    return;
+  }
+
+  const taskList = document.getElementById("tasks");
+  taskList.replaceChildren();
+
+  data.forEach(task => {
+    const item = document.createElement("div");
+    item.className = "task";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.completed;
+
+    const label = document.createElement("span");
+    label.textContent = task.title;
+    if (task.completed) label.style.textDecoration = "line-through";
+
+    checkbox.addEventListener("change", async () => {
+      const { error } = await sb
+        .from("tasks")
+        .update({ completed: checkbox.checked })
+        .eq("id", task.id);
+
+      if (error) {
+        authStatus.textContent = "Could not update task: " + error.message;
+        checkbox.checked = !checkbox.checked;
+      } else {
+        label.style.textDecoration =
+          checkbox.checked ? "line-through" : "none";
+      }
+    });
+
+    item.append(checkbox, label);
+    taskList.append(item);
+  });
+}
+
+document.getElementById("addTask").addEventListener("click", async () => {
+  const input = document.getElementById("newTask");
+  const value = input.value.trim();
+
+  if (!value || !currentUser) return;
+
+  const { error } = await sb.from("tasks").insert({
+    title: value,
+    user_id: currentUser.id
+  });
+
+  if (error) {
+    authStatus.textContent = "Could not add task: " + error.message;
+    return;
+  }
+
+  input.value = "";
+  await loadTasks();
+});
+
+document.getElementById("newTask").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    document.getElementById("addTask").click();
+  }
+});
+
+sb.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    authStatus.textContent = error.message;
+    return;
+  }
+  updateDashboard(data.session);
+});
+
+sb.auth.onAuthStateChange((_event, session) => {
+  updateDashboard(session);
 });
 </script>
+
 </body>
 </html>
