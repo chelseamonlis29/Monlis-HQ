@@ -301,6 +301,7 @@ authPanel.innerHTML = `
     <input id="loginPassword" type="password" placeholder="Password"
       required style="padding:12px;margin:5px;width:220px;">
     <button type="submit">Sign in</button>
+    <button type="button" id="forgotPassword">Forgot password?</button>
   </form>
   <button id="logoutButton" style="display:none;">Sign out</button>
   <p id="authStatus" role="status"></p>
@@ -330,7 +331,24 @@ loginForm.addEventListener("submit", async event => {
     ? error.message
     : "Signed in successfully.";
 });
+document.getElementById("forgotPassword").addEventListener("click", async () => {
+  const email = document.getElementById("loginEmail").value.trim();
 
+  if (!email) {
+    authStatus.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  authStatus.textContent = "Sending password reset email...";
+
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://chelseamonlis29.github.io/Monlis-HQ/"
+  });
+
+  authStatus.textContent = error
+    ? error.message
+    : "Password reset email sent. Check your inbox.";
+});
 logoutButton.addEventListener("click", async () => {
   const { error } = await sb.auth.signOut();
   if (error) authStatus.textContent = error.message;
